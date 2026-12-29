@@ -175,6 +175,8 @@ type Command struct {
 	parent *Command
 	// parsed args
 	parsedArgs Args
+	// number of times a run has reached the Before hooks of this command
+	beforeRuns int
 	// track state of defaults
 	didSetupDefaults bool
 	// the streams inherited from the parent, to tell them from the caller's

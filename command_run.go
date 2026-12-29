@@ -154,12 +154,20 @@ func (cmd *Command) run(ctx context.Context, osArgs []string) (_ context.Context
 		return ctx, err
 	}
 
+	var subCmd *Command
 	if cmd.After != nil {
-		// ctx is the variable, so that After gets its last value.
-		defer func() { deferErr = cmd.runAfter(ctx, deferErr) }()
+		beforeRuns := cmd.beforeRuns
+		defer func() {
+			// the subcommand returned before any Before hook could run
+			if subCmd != nil && cmd.beforeRuns == beforeRuns {
+				return
+			}
+			// ctx is the variable, so that After gets its last value.
+			deferErr = cmd.runAfter(ctx, deferErr)
+		}()
 	}
 
-	subCmd, err := cmd.selectSubcommand(&p)
+	subCmd, err = cmd.selectSubcommand(&p)
 	if err != nil {
 		return ctx, cmd.handleExitCoder(ctx, err)
 	}
@@ -332,6 +340,9 @@ func (cmd *Command) execute(ctx context.Context) (context.Context, error) {
 		}
 	}
 
+	for _, c := range cmdChain {
+		c.beforeRuns++
+	}
 	ctx, err := runBefore(ctx, cmdChain)
 	if err != nil {
 		return ctx, err
